@@ -1155,6 +1155,19 @@ body.unflooding .who .meg,body.unflooding .who .cam,body.unflooding .who .hand i
       }
       if(!configured||embedded){e.preventDefault();msg.textContent=configured?"This is the preview. Forms send for real on the live website.":"Form email isn't connected yet. Nothing was sent.";msg.classList.add("show");return}
       btn.textContent="Sending…";btn.disabled=true;
+      // artwork photos go by a normal post (FormSubmit sends people back to #thanks); everything else sends in the background and stays on the site
+      if(f.id==="f-art"&&f.querySelector("#a-file").files[0])return;
+      e.preventDefault();
+      const fd=new FormData(f);fd.delete("_next");
+      fetch("https://formsubmit.co/ajax/"+RECEIVER,{method:"POST",body:fd,headers:{Accept:"application/json"}})
+        .then(r=>r.json().catch(()=>({})).then(j=>({ok:r.ok,j})))
+        .then(({ok,j})=>{
+          const good=ok&&(j.success===true||j.success==="true");
+          btn.disabled=false;btn.textContent=btn.dataset.t;
+          if(good){f.reset();if(f.classList.contains("upd")){msg.textContent="Thanks! You're on the list.";msg.classList.add("show")}else location.hash="thanks";return}
+          msg.textContent=j&&j.message?j.message:"Sorry, that didn't send. Please try again, or email us at "+RECEIVER+".";msg.classList.add("show");
+        })
+        .catch(()=>{f.submit()});
     });
   });
   addEventListener("pageshow",()=>document.querySelectorAll("form button[type=submit]").forEach(b=>{b.disabled=false;b.textContent=b.dataset.t}));
